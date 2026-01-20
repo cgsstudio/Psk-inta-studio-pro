@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="de" class="h-full">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PSK Insta-Studio Pro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=Montserrat:wght@700;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=Bebas+Neue&family=Lora:ital,wght@0,400;0,700;1,400&family=Roboto+Condensed:wght@700;900&display=swap"
+        rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#c41e3a',
+                        'primary-hover': '#a01830',
+                        dark: '#001a4d',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom non-Tailwind overrides for canvas behavior */
+
+
+
+
+        #post-canvas {
+            width: 1080px;
+            height: 1080px;
+            flex-shrink: 0;
+            background-color: #001a4d;
+        }
+
+        #post-canvas.portrait {
+            height: 1350px;
+        }
+
+        .canvas-container {
+            transform-origin: center top;
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
+        }
+
+        /* Theme specific logic */
+        .theme-glass .content-overlay {
+            position: absolute;
+            bottom: 60px;
+            left: 60px;
+            right: 60px;
+            padding: 50px;
+            border-radius: 20px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .theme-fade .content-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 60%;
+            padding: 0 80px 80px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+        }
+
+        .theme-split .image-container {
+            height: 60%;
+        }
+
+        .theme-split .content-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 45%;
+            background: white;
+            padding: 60px 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 h-full flex flex-col overflow-hidden font-['Inter']">
+
+    <!-- Header -->
+    <header class="bg-white px-6 py-4 border-b border-slate-200 flex justify-between items-center z-50 shrink-0">
+        <div class="flex items-center gap-3 font-black text-xl text-dark">
+            <button id="mobile-menu-btn"
+                class="lg:hidden p-1 -ml-2 text-slate-600 hover:text-primary transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                    stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            </button>
+            <svg class="text-primary w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+            </svg>
+            <span>PSK Studio Pro</span>
+        </div>
+        <div class="hidden sm:block text-sm text-slate-500 font-medium mr-auto pl-4">Modern Post Designer</div>
+
+        <!-- Desktop Actions -->
+        <div class="hidden lg:flex gap-3">
+            <button onclick="resetStudio()"
+                class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg transition-all text-sm">Reset</button>
+            <button
+                class="btn-export-action px-6 py-2 bg-primary hover:bg-primary-hover text-white font-bold rounded-lg shadow-lg shadow-primary/20 transition-all text-sm">Exportieren</button>
+        </div>
+    </header>
+
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+        <!-- Sidebar -->
+        <aside id="sidebar"
+            class="fixed inset-y-0 left-0 z-[60] w-80 lg:w-[400px] bg-white border-r border-slate-200 overflow-y-auto p-6 flex flex-col gap-8 shrink-0 transition-transform duration-300 -translate-x-full lg:translate-x-0 lg:static">
+
+            <!-- Content Section -->
+            <section>
+                <!-- Sidebar Header with Close Button -->
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center gap-2 flex-1">
+                        <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Inhalt</span>
+                        <div class="h-px flex-1 bg-slate-100"></div>
+                    </div>
+                    <button id="sidebar-close-btn"
+                        class="lg:hidden p-1 -mr-2 text-white  transition-colors bg-primary ">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Headline</label>
+                        <textarea id="in-title" rows="2"
+                            class="w-full p-3 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none transition-all">DAS NEUE STEUER-SYSTEM 2024</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Font</label>
+                            <select id="in-title-font"
+                                class="w-full p-2 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none">
+                                <option value="'Inter', sans-serif">Inter</option>
+                                <option value="'Montserrat', sans-serif">Montserrat</option>
+                                <option value="'Bebas Neue', cursive">Bebas Neue</option>
+                                <option value="'Roboto Condensed', sans-serif">Roboto</option>
+                                <option value="'Playfair Display', serif">Playfair</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Size</label>
+                            <input type="range" id="in-title-size" min="40" max="120" value="72"
+                                class="w-full accent-primary mt-2">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Subheadline</label>
+                        <textarea id="in-subtitle" rows="2"
+                            class="w-full p-3 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none transition-all">Maximieren Sie Ihre Ersparnisse mit unserer Experten-Strategie für GmbHs.</textarea>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Font</label>
+                            <select id="in-subtitle-font"
+                                class="w-full p-2 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none">
+                                <option value="'Inter', sans-serif">Inter</option>
+                                <option value="'Lora', serif">Lora</option>
+                                <option value="'Roboto Condensed', sans-serif">Roboto</option>
+                                <option value="'Montserrat', sans-serif">Montserrat</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Size</label>
+                            <input type="range" id="in-subtitle-size" min="20" max="60" value="32"
+                                class="w-full accent-primary mt-2">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">CTA Text</label>
+                            <input type="text" id="in-cta" value="Gratis Termin"
+                                class="w-full p-2 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Branding</label>
+                            <input type="text" id="in-branding" value="psk-consulting.de"
+                                class="w-full p-2 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none">
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Media Section -->
+            <section>
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Medien</span>
+                    <div class="h-px flex-1 bg-slate-100"></div>
+                </div>
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Hintergrund</label>
+                            <div class="flex gap-2">
+                                <input type="file" id="in-image" accept="image/*"
+                                    class="flex-1 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                                <button id="btn-remove-image"
+                                    class="hidden px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold rounded-lg transition-all">Remove</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Logo (PNG)</label>
+                            <div class="flex gap-2">
+                                <input type="file" id="in-logo" accept="image/png,image/jpeg"
+                                    class="flex-1 text-xs file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
+                                <button id="btn-remove-logo"
+                                    class="hidden px-3 py-2 bg-red-100 hover:bg-red-200 text-red-700 text-xs font-bold rounded-lg transition-all">Remove</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-50 p-4 rounded-xl space-y-3">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-400 uppercase">
+                            <span>Bild-Zoom</span> <span id="txt-zoom">100%</span>
+                        </div>
+                        <input type="range" id="in-zoom" min="50" max="250" value="100" class="w-full accent-primary">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Pos X</label>
+                                <input type="range" id="in-pos-x" min="-100" max="100" value="0"
+                                    class="w-full accent-primary">
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-400 uppercase">Pos Y</label>
+                                <input type="range" id="in-pos-y" min="-100" max="100" value="0"
+                                    class="w-full accent-primary">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Style Section -->
+            <section>
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Design</span>
+                    <div class="h-px flex-1 bg-slate-100"></div>
+                </div>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Layout</label>
+                        <select id="in-theme"
+                            class="w-full p-2 border-2 border-slate-100 rounded-lg text-sm focus:border-primary focus:outline-none">
+                            <option value="fade">Gradient Fade (Elegant)</option>
+                            <option value="glass">Solid Patch (Modern)</option>
+                            <option value="split">Minimalist Split (Clean)</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <!-- Color Inputs -->
+                        <div class="flex flex-col gap-2">
+                            <label class="text-[10px] font-bold text-slate-700">Basis</label>
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-white"
+                                onclick="document.getElementById('in-color-bg').click()">
+                                <input type="color" id="in-color-bg" value="#001a4d"
+                                    class="w-8 h-8 rounded border-0 p-0 overflow-hidden cursor-pointer">
+                                <span id="hex-color-bg" class="text-[10px] font-mono font-bold">#001A4D</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label class="text-[10px] font-bold text-slate-700">Akzent</label>
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-white"
+                                onclick="document.getElementById('in-color-accent').click()">
+                                <input type="color" id="in-color-accent" value="#c41e3a"
+                                    class="w-8 h-8 rounded border-0 p-0 overflow-hidden cursor-pointer">
+                                <span id="hex-color-accent" class="text-[10px] font-mono font-bold">#C41E3A</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label class="text-[10px] font-bold text-slate-700">Headline</label>
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-white"
+                                onclick="document.getElementById('in-color-title').click()">
+                                <input type="color" id="in-color-title" value="#ffffff"
+                                    class="w-8 h-8 rounded border-0 p-0 overflow-hidden cursor-pointer">
+                                <span id="hex-color-title" class="text-[10px] font-mono font-bold">#FFFFFF</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label class="text-[10px] font-bold text-slate-700">Subheadline</label>
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-white"
+                                onclick="document.getElementById('in-color-subtitle').click()">
+                                <input type="color" id="in-color-subtitle" value="#e2e8f0"
+                                    class="w-8 h-8 rounded border-0 p-0 overflow-hidden cursor-pointer">
+                                <span id="hex-color-subtitle" class="text-[10px] font-mono font-bold">#E2E8F0</span>
+                            </div>
+                        </div>
+                        <div class="flex flex-col gap-2">
+                            <label class="text-[10px] font-bold text-slate-700">CTA Text</label>
+                            <div class="flex items-center gap-2 bg-slate-50 p-2 rounded-lg border border-slate-200 cursor-pointer hover:bg-white"
+                                onclick="document.getElementById('in-color-cta-text').click()">
+                                <input type="color" id="in-color-cta-text" value="#ffffff"
+                                    class="w-8 h-8 rounded border-0 p-0 overflow-hidden cursor-pointer">
+                                <span id="hex-color-cta-text" class="text-[10px] font-mono font-bold">#FFFFFF</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Style Section -->
+            <section>
+                <div class="flex items-center gap-2 mb-4">
+                    <span class="text-[10px] font-bold uppercase tracking-widest text-slate-500">Design</span>
+                    <div class="h-px flex-1 bg-slate-100"></div>
+                </div>
+                <!-- ... content ... -->
+            </section>
+
+            <!-- Bottom padding for mobile scroll access -->
+            <div class="h-20 lg:h-0"></div>
+        </aside>
+
+        <!-- Mobile Overlay -->
+        <div id="mobile-overlay"
+            class="fixed inset-0 bg-black/50 z-[55] hidden lg:hidden backdrop-blur-sm transition-opacity opacity-0">
+        </div>
+
+        <!-- Workspace (The Preview) -->
+        <section
+            class="flex-1 bg-slate-200 flex flex-col items-center justify-start p-4 md:p-8 overflow-hidden relative">
+
+            <!-- Format Toolbar -->
+            <div class="bg-white/90 backdrop-blur-md px-2 py-2 rounded-full shadow-xl flex gap-1 mb-8 z-10">
+                <button
+                    class="tool-btn px-4 py-2 rounded-full text-xs font-bold transition-all active bg-primary text-white"
+                    data-format="square">1:1 Square</button>
+                <button
+                    class="tool-btn px-4 py-2 rounded-full text-xs font-bold transition-all text-slate-600 hover:bg-slate-100"
+                    data-format="portrait">4:5 Portrait</button>
+            </div>
+
+            <!-- Scalable Canvas Container -->
+            <div id="capture-area" class="canvas-container relative shadow-2xl transition-transform duration-300">
+                <div id="post-canvas" class="theme-fade relative overflow-hidden flex flex-col">
+
+                    <!-- Logo Layer -->
+                    <img id="logo-preview" class="absolute top-[60px] left-[60px] z-50 max-w-[200px] hidden">
+
+                    <!-- Image Layer -->
+                    <div class="image-container absolute inset-0 z-0">
+                        <div id="img-preview" class="w-full h-full bg-cover bg-center bg-no-repeat hidden"></div>
+                        <div id="img-placeholder"
+                            class="w-full h-full bg-[#1e293b] flex flex-col items-center justify-center text-[#475569] gap-4">
+                            <svg class="w-16 h-16 opacity-20" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M19 13H5v-2h14v2z" />
+                            </svg>
+                            <span class="font-bold text-2xl uppercase tracking-tighter">Bild hochladen</span>
+                        </div>
+                    </div>
+
+                    <!-- Content Layer -->
+                    <div class="content-overlay z-10 pointer-events-none">
+                        <h1 id="out-title" class="text-white font-black uppercase tracking-tighter leading-[0.9] mb-6">
+                            DAS NEUE STEUER-SYSTEM 2024</h1>
+                        <p id="out-subtitle" class="text-white/90 font-medium leading-relaxed mb-8">Maximieren Sie Ihre
+                            Ersparnisse mit unserer Experten-Strategie für GmbHs.</p>
+
+                        <div class="flex items-center justify-between">
+                            <div id="out-cta"
+                                class="bg-primary text-white px-10 rounded-full font-black text-2xl uppercase shadow-xl flex items-center justify-center h-[80px]">
+                                Gratis Termin
+                            </div>
+
+                            <div id="out-branding" class="text-white/60 font-bold text-2xl">psk-consulting.de</div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </section>
+        </section>
+    </main>
+
+    <!-- Mobile Bottom Bar Actions -->
+    <div
+        class="lg:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 p-4 flex gap-3 z-30 shadow-[0_-5px_15px_rgba(0,0,0,0.05)]">
+        <button onclick="resetStudio()"
+            class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl transition-all text-sm">Reset</button>
+        <button
+            class="btn-export-action flex-[2] py-3 bg-primary hover:bg-primary-hover text-white font-bold rounded-xl shadow-lg shadow-primary/20 transition-all text-sm">Exportieren</button>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('post-canvas');
+        const captureArea = document.getElementById('capture-area');
+
+        const fields = {
+            title: document.getElementById('in-title'),
+            titleFont: document.getElementById('in-title-font'),
+            titleSize: document.getElementById('in-title-size'),
+            subtitle: document.getElementById('in-subtitle'),
+            subtitleFont: document.getElementById('in-subtitle-font'),
+            subtitleSize: document.getElementById('in-subtitle-size'),
+            cta: document.getElementById('in-cta'),
+            branding: document.getElementById('in-branding'),
+            theme: document.getElementById('in-theme'),
+            colorBg: document.getElementById('in-color-bg'),
+            colorAccent: document.getElementById('in-color-accent'),
+            colorTitle: document.getElementById('in-color-title'),
+            colorSubtitle: document.getElementById('in-color-subtitle'),
+            colorCtaText: document.getElementById('in-color-cta-text'),
+            zoom: document.getElementById('in-zoom'),
+            posX: document.getElementById('in-pos-x'),
+            posY: document.getElementById('in-pos-y'),
+            image: document.getElementById('in-image'),
+            logo: document.getElementById('in-logo')
+        };
+
+        const display = {
+            title: document.getElementById('out-title'),
+            subtitle: document.getElementById('out-subtitle'),
+            cta: document.getElementById('out-cta'),
+            branding: document.getElementById('out-branding'),
+            img: document.getElementById('img-preview'),
+            logo: document.getElementById('logo-preview'),
+            placeholder: document.getElementById('img-placeholder'),
+            overlay: document.querySelector('.content-overlay')
+        };
+
+        const hexLabels = {
+            bg: document.getElementById('hex-color-bg'),
+            accent: document.getElementById('hex-color-accent'),
+            title: document.getElementById('hex-color-title'),
+            subtitle: document.getElementById('hex-color-subtitle'),
+            ctaText: document.getElementById('hex-color-cta-text')
+        };
+
+        function updateWorkspaceScale() {
+            const workspace = captureArea.parentElement;
+            const availableWidth = workspace.clientWidth - 40;
+            const availableHeight = workspace.clientHeight - 120; // Accounting for toolbar and padding
+
+            const canvasWidth = 1080;
+            const canvasHeight = canvas.classList.contains('portrait') ? 1350 : 1080;
+
+            const scaleX = availableWidth / canvasWidth;
+            const scaleY = availableHeight / canvasHeight;
+            const finalScale = Math.min(scaleX, scaleY, 0.9);
+
+            captureArea.style.transform = `scale(${finalScale})`;
+        }
+
+        window.addEventListener('resize', updateWorkspaceScale);
+
+        function refresh() {
+            display.title.innerText = fields.title.value;
+            display.title.style.fontFamily = fields.titleFont.value;
+            display.title.style.fontSize = fields.titleSize.value + 'px';
+            display.title.style.color = fields.colorTitle.value;
+
+            display.subtitle.innerText = fields.subtitle.value;
+            display.subtitle.style.fontFamily = fields.subtitleFont.value;
+            display.subtitle.style.fontSize = fields.subtitleSize.value + 'px';
+            display.subtitle.style.color = fields.colorSubtitle.value;
+
+            display.cta.innerText = fields.cta.value;
+            display.cta.style.color = fields.colorCtaText.value;
+            display.branding.innerText = fields.branding.value;
+
+            const currentTheme = fields.theme.value;
+            canvas.className = `theme-${currentTheme} ${canvas.classList.contains('portrait') ? 'portrait' : ''} relative overflow-hidden flex flex-col`;
+
+            const bg = fields.colorBg.value;
+            const accent = fields.colorAccent.value;
+
+            canvas.style.backgroundColor = bg;
+            display.cta.style.backgroundColor = accent;
+
+            hexLabels.bg.innerText = bg.toUpperCase();
+            hexLabels.accent.innerText = accent.toUpperCase();
+            hexLabels.title.innerText = fields.colorTitle.value.toUpperCase();
+            hexLabels.subtitle.innerText = fields.colorSubtitle.value.toUpperCase();
+            hexLabels.ctaText.innerText = fields.colorCtaText.value.toUpperCase();
+
+            if (currentTheme === 'glass') {
+                display.overlay.style.background = bg;
+                display.overlay.style.justifyContent = 'flex-start';
+            } else if (currentTheme === 'fade') {
+                display.overlay.style.background = `linear-gradient(to top, ${bg} 0%, ${bg}CC 40%, transparent 100%)`;
+                display.overlay.style.justifyContent = 'flex-end';
+            } else {
+                display.overlay.style.background = '';
+                display.overlay.style.justifyContent = 'center';
+            }
+
+            const zoom = fields.zoom.value / 100;
+            const x = fields.posX.value;
+            const y = fields.posY.value;
+            display.img.style.transform = `scale(${zoom}) translate(${x}%, ${y}%)`;
+            document.getElementById('txt-zoom').innerText = fields.zoom.value + '%';
+
+            saveSession();
+        }
+
+        Object.values(fields).forEach(input => {
+            if (input) input.oninput = refresh;
+        });
+
+        fields.image.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    display.img.style.backgroundImage = `url(${ev.target.result})`;
+                    display.placeholder.style.display = 'none';
+                    display.img.classList.remove('hidden');
+                    document.getElementById('btn-remove-image').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        fields.logo.onchange = (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    display.logo.src = ev.target.result;
+                    display.logo.classList.remove('hidden');
+                    document.getElementById('btn-remove-logo').classList.remove('hidden');
+                };
+                reader.readAsDataURL(file);
+            }
+        };
+
+        // Remove Image Handler
+        document.getElementById('btn-remove-image').addEventListener('click', () => {
+            fields.image.value = '';
+            display.img.style.backgroundImage = '';
+            display.img.classList.add('hidden');
+            display.placeholder.style.display = 'flex';
+            document.getElementById('btn-remove-image').classList.add('hidden');
+        });
+
+        // Remove Logo Handler
+        document.getElementById('btn-remove-logo').addEventListener('click', () => {
+            fields.logo.value = '';
+            display.logo.src = '';
+            display.logo.classList.add('hidden');
+            document.getElementById('btn-remove-logo').classList.add('hidden');
+        });;
+
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.onclick = () => {
+                document.querySelectorAll('.tool-btn').forEach(b => {
+                    b.classList.remove('bg-primary', 'text-white', 'active');
+                    b.classList.add('text-slate-600', 'hover:bg-slate-100');
+                });
+                btn.classList.add('bg-primary', 'text-white', 'active');
+                btn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+
+                if (btn.dataset.format === 'portrait') {
+                    canvas.classList.add('portrait');
+                } else {
+                    canvas.classList.remove('portrait');
+                }
+                updateWorkspaceScale();
+                refresh();
+            };
+        });
+
+        const handleExport = async (btn) => {
+            const originalBtnText = btn.innerText;
+            btn.innerText = "...";
+
+            // Disable all export buttons
+            document.querySelectorAll('.btn-export-action').forEach(b => b.disabled = true);
+
+            // CLONE STRATEGY: Create a hidden clone to avoid visible UI jumps and fix scale issues
+            const clone = canvas.cloneNode(true);
+
+            // Critical: Cloned elements don't keep their computed styles or internal images if not handled carefully
+            // But since we are using inline styles for most things in refresh(), it should be fine.
+            // However, we need to ensure the clone is actually visible to html2canvas but not to the user.
+
+            const wrapper = document.createElement('div');
+            wrapper.style.position = 'fixed';
+            wrapper.style.top = '-10000px';
+            wrapper.style.left = '-10000px';
+            wrapper.style.width = canvas.offsetWidth + 'px';
+            wrapper.style.height = canvas.offsetHeight + 'px';
+            wrapper.style.overflow = 'hidden';
+            wrapper.appendChild(clone);
+            document.body.appendChild(wrapper);
+
+            try {
+                // We capture the clone which is at its native size (scale 1)
+                const result = await html2canvas(clone, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: fields.colorBg.value,
+                    logging: false,
+                    width: canvas.offsetWidth,
+                    height: canvas.offsetHeight
+                });
+
+                const link = document.createElement('a');
+                link.download = `PSK-Post-${Date.now()}.jpg`;
+                link.href = result.toDataURL('image/jpeg', 0.95);
+                link.click();
+            } catch (err) {
+                console.error("Export Error:", err);
+            } finally {
+                document.body.removeChild(wrapper);
+                btn.innerText = originalBtnText;
+                document.querySelectorAll('.btn-export-action').forEach(b => b.disabled = false);
+            }
+        };
+
+        document.querySelectorAll('.btn-export-action').forEach(btn => {
+            btn.addEventListener('click', () => handleExport(btn));
+        });
+
+        function saveSession() {
+            const data = {};
+            Object.keys(fields).forEach(k => {
+                if (fields[k] && fields[k].type !== 'file') data[k] = fields[k].value;
+            });
+            localStorage.setItem('psk_studio_session_v3', JSON.stringify(data));
+        }
+
+        function loadSession() {
+            const saved = localStorage.getItem('psk_studio_session_v3');
+            if (saved) {
+                const data = JSON.parse(saved);
+                Object.keys(data).forEach(k => {
+                    if (fields[k]) fields[k].value = data[k];
+                });
+            }
+        }
+
+        function resetStudio() {
+            localStorage.removeItem('psk_studio_session_v3');
+            location.reload();
+        }
+
+        window.onload = () => {
+            loadSession();
+            refresh();
+            updateWorkspaceScale();
+            // Show canvas after first scale calculation to avoid initial "snap"
+            requestAnimationFrame(() => {
+                captureArea.style.opacity = "1";
+            });
+        };
+
+        // Mobile Menu Logic
+        const menuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.getElementById('sidebar');
+        const overlay = document.getElementById('mobile-overlay');
+
+        function toggleMenu() {
+            const isClosed = sidebar.classList.contains('-translate-x-full');
+
+            if (isClosed) {
+                // Open
+                sidebar.classList.remove('-translate-x-full');
+                overlay.classList.remove('hidden');
+                // Small delay to allow display:block to apply before opacity transition
+                setTimeout(() => {
+                    overlay.classList.remove('opacity-0');
+                }, 10);
+            } else {
+                // Close
+                sidebar.classList.add('-translate-x-full');
+                overlay.classList.add('opacity-0');
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                }, 300); // 300ms matches duration-300
+            }
+        }
+
+        if (menuBtn) {
+            menuBtn.addEventListener('click', toggleMenu);
+            overlay.addEventListener('click', toggleMenu);
+
+            const closeBtn = document.getElementById('sidebar-close-btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', toggleMenu);
+            }
+        }
+    </script>
+</body>
+
+</html>
